@@ -181,7 +181,7 @@ Edit `planned_stop/model.py` (formulas, rules, wording) or `planned_stop/schema.
 python -m planned_stop.build
 ```
 
-The tests fail if you forget this step.
+Run the same command after changing a script or style in `static`, so that browsers load the new version right away. The tests fail if you forget this step.
 
 ---
 
