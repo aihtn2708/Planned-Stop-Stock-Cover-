@@ -1,0 +1,11 @@
+parameter,value,unit,description
+stop_days,14,days,Calendar days with zero output
+ramp_down_days,3,days,Days before the stop at reduced output. Counted as zero output.
+ramp_up_days,3,days,Days after restart before full yield. Counted as zero output.
+prebuild_weeks,4,weeks,Weeks available to build stock before ramp-down
+prod_days_per_week,5,days/week,Production days per week in the pre-build window
+line_capacity_per_day,10000,units/day,Extra units per day on top of normal demand production
+safety_stock_days,7,days,Days of demand still in stock when full output returns
+downstream_buffer_days,14,days,Days from factory gate to consumer (DC and retail)
+tight_margin_days,14,days,A shelf-life margin below this many days is flagged TIGHT
+stop_start_date,,date,"First day with zero output (YYYY-MM-DD). Optional, adds calendar dates to the plan."

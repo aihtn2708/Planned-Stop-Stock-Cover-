@@ -1,0 +1,45 @@
+{
+  "params": {
+    "stop_days": 14,
+    "ramp_down_days": 3,
+    "ramp_up_days": 3,
+    "prebuild_weeks": 4,
+    "prod_days_per_week": 5,
+    "line_capacity_per_day": 10000,
+    "safety_stock_days": 7,
+    "downstream_buffer_days": 14,
+    "tight_margin_days": 14
+  },
+  "skus": [
+    {
+      "id": "SKU-001",
+      "name": "Breakfast cereal 500g",
+      "daily_demand": 500,
+      "current_stock": 3500,
+      "shelf_life_days": 180,
+      "demand_multiplier": 1.0,
+      "alt_supply": 0,
+      "abc_class": "A"
+    },
+    {
+      "id": "SKU-002",
+      "name": "Chilled soup 400ml",
+      "daily_demand": 200,
+      "current_stock": 1200,
+      "shelf_life_days": 60,
+      "demand_multiplier": 1.2,
+      "alt_supply": 0,
+      "abc_class": "B"
+    },
+    {
+      "id": "SKU-003",
+      "name": "Specialty sauce 250ml",
+      "daily_demand": 50,
+      "current_stock": 1500,
+      "shelf_life_days": 365,
+      "demand_multiplier": 1.0,
+      "alt_supply": 0,
+      "abc_class": "C"
+    }
+  ]
+}

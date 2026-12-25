@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Planned stop analysis input",
+  "type": "object",
+  "required": [
+    "skus"
+  ],
+  "properties": {
+    "params": {
+      "type": "object",
+      "properties": {
+        "stop_days": {
+          "type": "integer",
+          "title": "Calendar stop days",
+          "description": "Calendar days with zero output Unit: days.",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 14
+        },
+        "ramp_down_days": {
+          "type": "integer",
+          "title": "Ramp-down days",
+          "description": "Days before the stop at reduced output. Counted as zero output. Unit: days.",
+          "minimum": 0,
+          "maximum": 90,
+          "default": 3
+        },
+        "ramp_up_days": {
+          "type": "integer",
+          "title": "Ramp-up days",
+          "description": "Days after restart before full yield. Counted as zero output. Unit: days.",
+          "minimum": 0,
+          "maximum": 90,
+          "default": 3
+        },
+        "prebuild_weeks": {
+          "type": "integer",
+          "title": "Pre-build window",
+          "description": "Weeks available to build stock before ramp-down Unit: weeks.",
+          "minimum": 1,
+          "maximum": 52,
+          "default": 4
+        },
+        "prod_days_per_week": {
+          "type": "integer",
+          "title": "Production days per week",
+          "description": "Production days per week in the pre-build window Unit: days/week.",
+          "minimum": 1,
+          "maximum": 7,
+          "default": 5
+        },
+        "line_capacity_per_day": {
+          "type": "integer",
+          "title": "Spare line capacity per day",
+          "description": "Extra units per day on top of normal demand production Unit: units/day.",
+          "minimum": 0,
+          "default": 10000
+        },
+        "safety_stock_days": {
+          "type": "integer",
+          "title": "Safety stock cover",
+          "description": "Days of demand still in stock when full output returns Unit: days.",
+          "minimum": 0,
+          "maximum": 365,
+          "default": 7
+        },
+        "downstream_buffer_days": {
+          "type": "integer",
+          "title": "Downstream buffer",
+          "description": "Days from factory gate to consumer (DC and retail) Unit: days.",
+          "minimum": 0,
+          "maximum": 365,
+          "default": 14
+        },
+        "tight_margin_days": {
+          "type": "integer",
+          "title": "Tight margin threshold",
+          "description": "A shelf-life margin below this many days is flagged TIGHT Unit: days.",
+          "minimum": 0,
+          "maximum": 365,
+          "default": 14
+        },
+        "stop_start_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Stop start date",
+          "description": "First day with zero output (YYYY-MM-DD). Optional, adds calendar dates to the plan."
+        }
+      }
+    },
+    "skus": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "daily_demand",
+          "current_stock",
+          "shelf_life_days"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "title": "SKU code",
+            "description": "Unique SKU code. Letters and leading zeros are kept."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Product name",
+            "description": "Product name"
+          },
+          "daily_demand": {
+            "type": "number",
+            "title": "Average daily demand",
+            "description": "Average units sold per calendar day Unit: units/day.",
+            "minimum": 0
+          },
+          "current_stock": {
+            "type": "number",
+            "title": "Current stock",
+            "description": "Units on hand now at the factory or DC Unit: units.",
+            "minimum": 0
+          },
+          "shelf_life_days": {
+            "type": "integer",
+            "title": "Shelf life",
+            "description": "Usable shelf life of goods made today Unit: days.",
+            "minimum": 1
+          },
+          "demand_multiplier": {
+            "type": "number",
+            "title": "Demand multiplier",
+            "description": "Seasonal or promo uplift. 1.2 means 20% more demand. Unit: x.",
+            "exclusiveMinimum": 0,
+            "default": 1.0
+          },
+          "alt_supply": {
+            "type": "number",
+            "title": "Alternative supply",
+            "description": "Units a co-packer or sister plant will deliver during the stop Unit: units.",
+            "minimum": 0,
+            "default": 0.0
+          },
+          "abc_class": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "ABC class",
+            "description": "A for high volume, C for low volume",
+            "default": "B"
+          }
+        }
+      }
+    }
+  }
+}
