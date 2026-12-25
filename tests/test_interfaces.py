@@ -97,8 +97,9 @@ def test_api_refuses_malformed_bodies(client, body):
 
 def test_page_scripts_templates_and_schema_are_served(client):
     page = client.get("/", follow_redirects=True)
-    assert page.status_code == 200 and b"Show the Working" in page.data
-    for url in ("/static/model.js", "/static/engine.js", "/data/template/planned_stop_template.xlsx", "/api/schema"):
+    assert page.status_code == 200 and b"Show the working" in page.data
+    for url in ("/static/model.js", "/static/engine.js", "/static/app.js", "/static/style.css",
+                "/static/fonts/manrope-latin.woff2", "/data/template/planned_stop_template.xlsx", "/api/schema"):
         assert client.get(url).status_code == 200, url
     assert client.get("/data/template/../../app.py").status_code == 404
 

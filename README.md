@@ -2,6 +2,8 @@
 
 Plan your pre-build strategy before a factory planned stop, quickly and accurately.
 
+![The calculator showing how many units to build and by when](docs/preview.png)
+
 A Python tool with a Flask API, a CLI and an interactive web page for FMCG supply-chain planners. Give it the planned stop and your SKU data, and it works out:
 
 - **Pre-build quantities** for each SKU
@@ -15,10 +17,10 @@ A Python tool with a Flask API, a CLI and an interactive web page for FMCG suppl
 
 ### 1. Interactive Web Calculator (no server needed)
 
-Open `static/index.html` in any browser. Nothing to install, and your data stays in the browser tab.
+Open `static/index.html` in any browser. Nothing to install, it works offline, and your data stays in the browser tab.
 
 1. Edit the parameters, and results update as you type.
-2. Under **SKU / Product Data**, load a filled-in `skus.csv` or `parameters.csv`, or edit the table.
+2. Under **Your products**, load a filled-in `skus.csv` or `parameters.csv`, or edit the table.
 3. Press **Why?** next to a product to see its full working.
 4. Export the results as CSV, or the full working as JSON.
 
@@ -310,6 +312,9 @@ Planned-Stop-Stock-Cover-/
 ├── cli.py                # Command-line interface
 ├── static/
 │   ├── index.html        # Web page
+│   ├── style.css         # Colors, type and layout, in light and dark
+│   ├── app.js            # Reads the inputs and draws the page
+│   ├── fonts/            # Manrope and DM Serif Display, both under the Open Font License
 │   ├── engine.js         # Runs the model in the browser
 │   └── model.js          # Generated, do not edit
 ├── data/

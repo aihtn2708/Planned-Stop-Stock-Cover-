@@ -85,8 +85,8 @@ def workbook():
     def Font(**style):
         return BaseFont(**{"name": "Calibri", "size": 11, **style})
 
-    head_font, head_fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1D55A0")
-    input_font, example_fill = Font(color="0000FF"), PatternFill("solid", fgColor="FFF8E1")
+    head_font, head_fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="5B3FF0")
+    input_font, example_fill = Font(color="0000FF"), PatternFill("solid", fgColor="E3EEE4")
     wrap = Alignment(wrap_text=True, vertical="top")
 
     def header(ws, row, titles, widths):
