@@ -319,6 +319,10 @@ footer { text-align: center; color: var(--soft); font-size: 13px; }
   .rule span:last-child { grid-column: 2; }
 }
 /* No room for both buttons. Load CSV is still there under Your products. */
-@media (max-width: 370px) { .top .btn.main { display: none; } }
+@media (max-width: 370px) {
+  .top .btn.main { display: none; }
+  .plain td, .plain th { padding-right: 6px; font-size: 13px; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ring .used { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
