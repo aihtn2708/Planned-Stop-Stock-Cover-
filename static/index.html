@@ -1,11 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Factory Planned Stop Calculator</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 
 <style>
 /*
   Layout : sticky header → KPI tiles + capacity gauge → params → SKU table → results → action plan
-  Palette: deep ocean-blue accent on cool slate — deliberate industrial feel
+  Palette: deep ocean-blue accent on cool slate
   Type   : IBM Plex Sans (UI) + IBM Plex Mono (data/numbers)
   Sign.  : live capacity gauge that shifts green → amber → red as SKUs are added
 */
@@ -17,7 +21,7 @@
   --bdr2:     #E8EBF3;
   --fg:       #0F172A;
   --fg2:      #475569;
-  --fg3:      #94A3B8;
+  --fg3:      #64748B;
   --acc:      #1D55A0;
   --acc-s:    #EBF1FA;
   --ok:       #166534;
@@ -42,7 +46,7 @@
     --bdr2:     #232F44;
     --fg:       #E2E8F5;
     --fg2:      #8B9BB5;
-    --fg3:      #4A5568;
+    --fg3:      #7C8BA5;
     --acc:      #5294E2;
     --acc-s:    #0D1C35;
     --ok:       #34D399;
@@ -65,7 +69,7 @@
   --bdr2:     #232F44;
   --fg:       #E2E8F5;
   --fg2:      #8B9BB5;
-  --fg3:      #4A5568;
+  --fg3:      #7C8BA5;
   --acc:      #5294E2;
   --acc-s:    #0D1C35;
   --ok:       #34D399;
@@ -233,7 +237,7 @@ input:focus, select:focus {
 .tl-seg.recover { background: #16803E; }
 
 /* ── SKU table ──────────────────────────────────────────────── */
-.tbl-scroll { overflow-x: auto; margin: 0 -16px; }
+.tbl-scroll { overflow-x: auto; }
 
 .sku-tbl { width: 100%; min-width: 680px; border-collapse: collapse; }
 .sku-tbl th {
@@ -322,7 +326,7 @@ input:focus, select:focus {
 }
 .bar-track {
   flex: 1; height: 20px; background: var(--surf2);
-  border-radius: 4px; overflow: hidden; position: relative; min-width: 0;
+  border-radius: 4px; overflow: hidden; position: relative; min-width: 0; display: flex;
 }
 .bar-fill {
   height: 100%; border-radius: 4px;
@@ -356,15 +360,71 @@ input:focus, select:focus {
 .leg-item { display: flex; align-items: center; gap: 5px; }
 .leg-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
+/* ── Toolbar and messages ───────────────────────────────────── */
+.bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--bdr); font-size: 12px; color: var(--fg2); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;
+  border: 1.5px solid var(--bdr); background: var(--surf2); color: var(--fg);
+  font: 600 12px var(--sans); cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: var(--acc); color: var(--acc); }
+.btn:focus-visible, .why-btn:focus-visible, .add-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.notes { padding: 10px 16px; font-size: 12px; color: var(--fg2); border-bottom: 1px solid var(--bdr); }
+.notes ul { margin: 4px 0 0 18px; }
+.notes.bad { background: var(--warn-s); color: var(--fg); }
+input.invalid { border-color: var(--risk) !important; background: var(--risk-s) !important; }
+.why-btn {
+  border: 1px solid var(--acc); background: transparent; color: var(--acc); border-radius: 5px;
+  font: 600 11px var(--sans); padding: 2px 8px; margin-left: 6px; cursor: pointer;
+}
+.why-btn:hover { background: var(--acc-s); }
+.dates { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; font-size: 12px; color: var(--fg2); }
+.dates b { font-family: var(--mono); font-weight: 500; color: var(--fg); }
+
+/* ── The working ────────────────────────────────────────────── */
+.why-pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.why-pick label { font-size: 12px; font-weight: 600; color: var(--fg2); }
+.why-pick select { width: auto; max-width: 100%; min-width: 0; font-family: var(--sans); }
+.why-head { font-size: 16px; font-weight: 600; line-height: 1.4; margin-bottom: 16px; max-width: 75ch; text-wrap: balance; }
+.why-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px 28px; }
+.why-cols > div { min-width: 0; }
+.why-sec { margin-bottom: 20px; }
+.why-sec h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.why-sec ul { list-style: none; display: grid; gap: 7px; font-size: 13px; color: var(--fg); }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 8px 0; border-bottom: 1px solid var(--bdr2); }
+.step:last-child { border-bottom: 0; }
+.step b { font-weight: 600; font-size: 13px; }
+.step .val { font: 500 13px var(--mono); text-align: right; white-space: nowrap; }
+.step .calc { grid-column: 1 / -1; font: 12px/1.5 var(--mono); color: var(--fg2); overflow-wrap: anywhere; }
+.step .why { grid-column: 1 / -1; font-size: 12px; color: var(--fg2); }
+.wf { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 12px; align-items: center; font-size: 12px; }
+.wf .trk { position: relative; height: 18px; background: var(--surf2); border-radius: 3px; }
+.wf .trk i { position: absolute; top: 0; bottom: 0; border-radius: 3px; min-width: 2px; }
+.wf .need { background: var(--acc); } .wf .have { background: var(--ok); } .wf .net { background: var(--fg); }
+.wf .num { font-family: var(--mono); text-align: right; }
+.wf .tot { font-weight: 700; }
+.rule { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 8px; font-size: 12px; padding: 6px 8px; border-radius: 6px; }
+.rule code { font: 12px var(--mono); overflow-wrap: anywhere; }
+.rule.yes { background: var(--acc-s); font-weight: 600; }
+.rule.skip { color: var(--fg2); opacity: .75; }
+.mini { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mini th { text-align: left; font-weight: 600; color: var(--fg2); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--bdr); }
+.mini td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--bdr2); }
+.mini .r { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.flag { background: var(--warn-s); border: 1px solid var(--warn); border-radius: 6px; padding: 8px 11px; font-size: 13px; }
+
 /* ── Footer ─────────────────────────────────────────────────── */
 .pg-footer { font-size: 11px; color: var(--fg3); text-align: center; padding: 22px 0 0; line-height: 1.65; }
 
+@media (max-width: 860px) { .why-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
   .kpi-row  { grid-template-columns: 1fr 1fr; }
   .pgrid    { grid-template-columns: 1fr 1fr; }
   .bar-name { width: 90px; }
 }
 </style>
+</head>
+<body>
 
 <!-- ─ Header ─────────────────────────────────────────────────── -->
 <header class="pg-header">
@@ -379,22 +439,22 @@ input:focus, select:focus {
 <div class="kpi-row">
   <div class="kpi" id="kpi0">
     <div class="kpi-lbl">Effective Stop Days</div>
-    <div class="kpi-num" id="kvEffDays">—</div>
+    <div class="kpi-num" id="kvEffDays">0</div>
     <div class="kpi-sub">calendar days</div>
   </div>
   <div class="kpi" id="kpi1">
     <div class="kpi-lbl">Total Pre-Build</div>
-    <div class="kpi-num" id="kvPrebuild">—</div>
+    <div class="kpi-num" id="kvPrebuild">0</div>
     <div class="kpi-sub">units across all SKUs</div>
   </div>
   <div class="kpi" id="kpi2">
     <div class="kpi-lbl">Prod. Days Required</div>
-    <div class="kpi-num" id="kvProdDays">—</div>
+    <div class="kpi-num" id="kvProdDays">0</div>
     <div class="kpi-sub">for pre-build above normal</div>
   </div>
   <div class="kpi" id="kpi3">
     <div class="kpi-lbl">SKUs at Risk</div>
-    <div class="kpi-num" id="kvRisk">—</div>
+    <div class="kpi-num" id="kvRisk">0</div>
     <div class="kpi-sub">of <span id="kvTotal">0</span> total SKUs</div>
   </div>
 </div>
@@ -403,7 +463,7 @@ input:focus, select:focus {
 <div class="gauge-card">
   <div class="gauge-hdr">
     <span class="gauge-title">Pre-Build Capacity Utilisation</span>
-    <span class="gauge-meta" id="gMeta">—</span>
+    <span class="gauge-meta" id="gMeta"></span>
   </div>
   <div class="gauge-track">
     <div class="gauge-fill" id="gFill" style="width:0%"></div>
@@ -431,6 +491,7 @@ input:focus, select:focus {
       <span><span style="color:#C0392B;">■</span> Planned stop (zero output)</span>
       <span><span style="color:#16803E;">■</span> Recovery production</span>
     </div>
+    <div class="dates" id="dates"></div>
   </div>
 </div>
 
@@ -443,48 +504,54 @@ input:focus, select:focus {
   <div class="card-bd" id="pm-bd">
     <div class="pgrid">
       <div class="fld">
-        <label>Planned Stop Start Date</label>
+        <label for="startDate">Planned Stop Start Date</label>
         <input type="date" id="startDate">
+        <span class="fld-hint">First day with zero output</span>
       </div>
       <div class="fld">
-        <label>Calendar Stop Days</label>
+        <label for="stopDays">Calendar Stop Days</label>
         <input type="number" id="stopDays" value="14" min="1">
-        <span class="fld-hint">Hard stop — zero production output</span>
+        <span class="fld-hint">Hard stop with zero output</span>
       </div>
       <div class="fld">
-        <label>Ramp-Down Days (before)</label>
+        <label for="rampDown">Ramp-Down Days (before)</label>
         <input type="number" id="rampDown" value="3" min="0">
         <span class="fld-hint">WIP clearance, final changeovers</span>
       </div>
       <div class="fld">
-        <label>Ramp-Up Days (after)</label>
+        <label for="rampUp">Ramp-Up Days (after)</label>
         <input type="number" id="rampUp" value="3" min="0">
         <span class="fld-hint">Trials, reduced first-pass yield</span>
       </div>
       <div class="fld">
-        <label>Pre-Build Window (weeks)</label>
+        <label for="prebuildWeeks">Pre-Build Window (weeks)</label>
         <input type="number" id="prebuildWeeks" value="4" min="1">
         <span class="fld-hint">Weeks to build stock before the planned stop</span>
       </div>
       <div class="fld">
-        <label>Production Days / Week</label>
+        <label for="prodDaysWk">Production Days / Week</label>
         <input type="number" id="prodDaysWk" value="5" min="1" max="7">
         <span class="fld-hint">Available production days per week</span>
       </div>
       <div class="fld">
-        <label>Line Capacity / Day (units)</label>
-        <input type="number" id="lineCap" value="10000" min="1">
+        <label for="lineCap">Line Capacity / Day (units)</label>
+        <input type="number" id="lineCap" value="10000" min="0">
         <span class="fld-hint">Extra capacity above normal demand production</span>
       </div>
       <div class="fld">
-        <label>Safety Stock Cover (days)</label>
+        <label for="safetyDays">Safety Stock Cover (days)</label>
         <input type="number" id="safetyDays" value="7" min="0">
         <span class="fld-hint">Days of cover to restore after restart</span>
       </div>
       <div class="fld">
-        <label>Downstream Buffer (days)</label>
+        <label for="dsBuf">Downstream Buffer (days)</label>
         <input type="number" id="dsBuf" value="14" min="0">
-        <span class="fld-hint">Factory → consumer transit (DC + retail)</span>
+        <span class="fld-hint">Factory to consumer transit (DC + retail)</span>
+      </div>
+      <div class="fld">
+        <label for="tightDays">Tight Margin Threshold (days)</label>
+        <input type="number" id="tightDays" value="14" min="0">
+        <span class="fld-hint">Less shelf margin than this shows as Tight</span>
       </div>
     </div>
   </div>
@@ -495,15 +562,24 @@ input:focus, select:focus {
   <div class="card-hd" onclick="tog('sk-bd','sk-ch')">
     <h2>📦 SKU / Product Data</h2>
     <span class="badge" id="skuBadge">5 SKUs</span>
-    <span class="chev open" id="sk-ch">▼</span>
+    <span class="chev" id="sk-ch">▼</span>
   </div>
   <div class="card-bd hide" id="sk-bd" style="padding:0">
+    <div class="bar">
+      <button class="btn" onclick="$('file').click()">Load CSV</button>
+      <input type="file" id="file" accept=".csv,text/csv" multiple hidden>
+      <span>Start from a template:</span>
+      <a class="btn" href="../data/template/planned_stop_template.xlsx" download>Excel</a>
+      <a class="btn" href="../data/template/skus.csv" download>SKU CSV</a>
+      <a class="btn" href="../data/template/parameters.csv" download>Parameter CSV</a>
+    </div>
+    <div class="notes" id="loadNotes" role="status" hidden></div>
     <div class="tbl-scroll">
       <table class="sku-tbl">
         <thead>
           <tr>
-            <th>#</th>
-            <th>SKU / Product Name</th>
+            <th>SKU Code</th>
+            <th>Product Name</th>
             <th>Avg Daily<br>Demand (units)</th>
             <th>Current Stock<br>(units)</th>
             <th>Shelf Life<br>(days)</th>
@@ -526,7 +602,13 @@ input:focus, select:focus {
     <h2>📊 Analysis Results</h2>
     <span class="chev open" id="rs-ch">▼</span>
   </div>
-  <div class="card-bd hide" id="rs-bd" style="padding:0">
+  <div class="card-bd" id="rs-bd" style="padding:0">
+    <div class="bar">
+      <button class="btn" onclick="exportCsv()">Export results CSV</button>
+      <button class="btn" onclick="exportJson()">Export working (JSON)</button>
+      <span id="runInfo"></span>
+    </div>
+    <div class="notes bad" id="planNotes" hidden></div>
     <div class="tbl-scroll">
       <table class="res-tbl">
         <thead>
@@ -550,10 +632,10 @@ input:focus, select:focus {
     </div>
 
     <div class="legend">
-      <div class="leg-item"><div class="leg-dot" style="background:var(--ok)"></div> Ready — pre-build feasible</div>
-      <div class="leg-item"><div class="leg-dot" style="background:var(--fg3)"></div> Covered — existing stock sufficient</div>
-      <div class="leg-item"><div class="leg-dot" style="background:var(--warn)"></div> Tight — shelf margin &lt; 14 days</div>
-      <div class="leg-item"><div class="leg-dot" style="background:var(--risk)"></div> Infeasible — shelf life too short</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--ok)"></div> Ready, pre-build feasible</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--fg3)"></div> Covered, existing stock is enough</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--warn)"></div> Tight, shelf margin below the threshold</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--risk)"></div> Infeasible, shelf life too short</div>
     </div>
 
     <div class="chart-sec">
@@ -563,102 +645,139 @@ input:focus, select:focus {
   </div>
 </div>
 
+<!-- ─ The working ────────────────────────────────────────────── -->
+<div class="card" id="whyCard">
+  <div class="card-hd" onclick="tog('wy-bd','wy-ch')">
+    <h2>🔍 Show the Working</h2>
+    <span class="chev open" id="wy-ch">▼</span>
+  </div>
+  <div class="card-bd" id="wy-bd">
+    <div class="why-pick">
+      <label for="whySel">Product</label>
+      <select id="whySel" onchange="showWhy(this.value)"></select>
+      <span id="whyPill"></span>
+    </div>
+    <div id="whyBody"></div>
+  </div>
+</div>
+
 <!-- ─ Action plan ────────────────────────────────────────────── -->
 <div class="card">
   <div class="card-hd" onclick="tog('ac-bd','ac-ch')">
     <h2>✅ Action Plan</h2>
-    <span class="chev open" id="ac-ch">▼</span>
+    <span class="chev" id="ac-ch">▼</span>
   </div>
   <div class="card-bd hide" id="ac-bd">
     <div class="acts" id="actList"></div>
   </div>
 </div>
 
-<div class="pg-footer">
-  Shelf life check assumes goods produced at the start of the pre-build window. Demand to cover = adjusted daily demand × (ramp-down + stop + ramp-up) days.<br>Safety stock target restores post-restart. All figures are planning estimates — validate against actual line schedules and confirmed shelf-life data.
+<div class="card">
+  <div class="card-hd" onclick="tog('as-bd','as-ch')">
+    <h2>📐 Assumptions</h2>
+    <span class="chev" id="as-ch">▼</span>
+  </div>
+  <div class="card-bd hide" id="as-bd"><ul id="assumptions" style="margin-left:18px;display:grid;gap:6px;font-size:13px;"></ul></div>
 </div>
 
+<div class="pg-footer">
+  All figures are planning estimates. Check them against your line schedule and confirmed shelf-life data.<br>
+  Your data stays in this browser tab. Nothing is uploaded.
+</div>
+
+<script src="model.js"></script>
+<script src="engine.js"></script>
 <script>
+const { fmt: fmtN, parseValue } = PlannedStop;
+const MODEL = PlannedStop.model;
+
 // ── State ────────────────────────────────────────────────────────
+let nextKey = 1;
+const withKey = s => ({ ...s, key: nextKey++ });
 let skus = [
-  { id:1, name:'Product A – Standard',   demand:500,  stock:3500, shelf:180, mult:1.0, alt:0,    abc:'A' },
-  { id:2, name:'Product B – Short Life', demand:200,  stock:1200, shelf:60,  mult:1.2, alt:0,    abc:'B' },
-  { id:3, name:'Product C – Co-packer',  demand:1000, stock:5000, shelf:365, mult:1.0, alt:2000, abc:'A' },
-  { id:4, name:'Product D – Fast Mover', demand:800,  stock:4000, shelf:90,  mult:1.0, alt:0,    abc:'A' },
-  { id:5, name:'Product E – C-SKU',      demand:50,   stock:800,  shelf:365, mult:1.0, alt:0,    abc:'C' },
-];
-let nxtId = 6;
+  { id:'1', name:'Product A (Standard)',   daily_demand:500,  current_stock:3500, shelf_life_days:180, demand_multiplier:1.0, alt_supply:0,    abc_class:'A' },
+  { id:'2', name:'Product B (Short life)', daily_demand:200,  current_stock:1200, shelf_life_days:60,  demand_multiplier:1.2, alt_supply:0,    abc_class:'B' },
+  { id:'3', name:'Product C (Co-packer)',  daily_demand:1000, current_stock:5000, shelf_life_days:365, demand_multiplier:1.0, alt_supply:2000, abc_class:'A' },
+  { id:'4', name:'Product D (Fast mover)', daily_demand:800,  current_stock:4000, shelf_life_days:90,  demand_multiplier:1.0, alt_supply:0,    abc_class:'A' },
+  { id:'5', name:'Product E (Slow mover)', daily_demand:50,   current_stock:800,  shelf_life_days:365, demand_multiplier:1.0, alt_supply:0,    abc_class:'C' },
+].map(withKey);
+const params = PlannedStop.defaultParams();
+let plan = null;        // the latest explanation, see engine.js
+let whyKey = null;      // the SKU picked in "Show the working"
+
+// Which input edits which parameter
+const PARAM_INPUTS = {
+  stopDays:'stop_days', rampDown:'ramp_down_days', rampUp:'ramp_up_days', prebuildWeeks:'prebuild_weeks',
+  prodDaysWk:'prod_days_per_week', lineCap:'line_capacity_per_day', safetyDays:'safety_stock_days',
+  dsBuf:'downstream_buffer_days', tightDays:'tight_margin_days', startDate:'stop_start_date',
+};
+const PARAM = Object.fromEntries(MODEL.params.map(f => [f.name, f]));
+const SKU   = Object.fromEntries(MODEL.skus.map(f => [f.name, f]));
 
 // ── Helpers ──────────────────────────────────────────────────────
-const $  = id => document.getElementById(id);
-const nv = id => parseFloat($(id)?.value) || 0;
-const fmt  = n => n.toLocaleString('en-US', { maximumFractionDigits:0 });
+const $    = id => document.getElementById(id);
+const fmt  = n => fmtN(n, 0);
 const fmt1 = n => n.toFixed(1);
+const signed = n => (n > 0 ? '+' : '') + fmt(n);
 const esc  = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const step = (e, key) => e.steps.find(s => s.key === key).value;
 
-// ── Core calc ────────────────────────────────────────────────────
-function calcSku(s) {
-  const shut  = nv('stopDays');
-  const rd    = nv('rampDown');
-  const ru    = nv('rampUp');
-  const pbwk  = nv('prebuildWeeks');
-  const sfDys = nv('safetyDays');
-  const ds    = nv('dsBuf');
-
-  const effDays   = rd + shut + ru;
-  const adjDmd    = s.demand * s.mult;
-  const dmdCover  = adjDmd * effDays;
-  const sfStock   = adjDmd * sfDys;
-  const pbNeeded  = Math.max(0, dmdCover + sfStock - s.stock - s.alt);
-
-  // Shelf life check: earliest production = now (start of pre-build window)
-  // Must survive: pbwk × 7 (storage) + effDays (demand window) + ds (downstream)
-  const shelfReq  = pbwk * 7 + effDays + ds;
-  const shelfOk   = s.shelf >= shelfReq;
-  const margin    = s.shelf - shelfReq;
-
-  let status;
-  if (pbNeeded === 0)    status = 'COVERED';
-  else if (!shelfOk)     status = 'INFEASIBLE';
-  else if (margin < 14)  status = 'TIGHT';
-  else                   status = 'OK';
-
-  let action;
-  switch(status) {
-    case 'COVERED':    action = 'No pre-build needed. Confirm stock levels weekly and monitor for demand spikes.'; break;
-    case 'OK':         action = `Pre-build ${fmt(Math.round(pbNeeded))} units spread across the ${pbwk}-week pre-build window. Enforce FIFO rotation.`; break;
-    case 'TIGHT':      action = `Pre-build ${fmt(Math.round(pbNeeded))} units — shelf margin only +${Math.round(margin)}d. Delay production start or shorten storage time. Strict FIFO essential.`; break;
-    case 'INFEASIBLE': action = 'Options: (1) Source from co-packer/sister plant, (2) start pre-build closer to the stop date, (3) accept planned stockout with commercial sign-off, (4) explore shelf-life extension.'; break;
+// Reads an input. An unusable value turns the field red and the last good value stays in use.
+function readInput(el, field) {
+  try {
+    const blank = el.value.trim() === '';
+    if (blank && field.required) throw Error(`${field.label} is required`);
+    const value = blank && field.type === 'date' ? null : parseValue(field, el.value);
+    el.classList.remove('invalid'); el.removeAttribute('aria-invalid'); el.title = '';
+    return { value };
+  } catch (e) {
+    el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true'); el.title = e.message;
+    return null;
   }
-  return { effDays, adjDmd, dmdCover, sfStock, pbNeeded, shelfReq, shelfOk, margin, status, action };
 }
 
 // ── Master render ────────────────────────────────────────────────
+// The SKU table is drawn only when rows come or go, so typing never loses its place.
 function render() {
-  const results = skus.map(s => ({ s, c: calcSku(s) }));
+  const t = performance.now();
+  plan = PlannedStop.explainPlan(skus, params);
+  const ms = performance.now() - t;
+  // c keeps the short names the tables below use
+  const results = skus.map((s, i) => {
+    const e = plan.skus[i];
+    return { s, e, c: {
+      effDays: step(e,'effective_stop_days'), dmdCover: step(e,'demand_to_cover'), sfStock: step(e,'safety_stock_units'),
+      pbNeeded: step(e,'prebuild_needed'), shelfReq: step(e,'shelf_life_required'), margin: step(e,'shelf_margin'),
+      status: e.status, action: e.action } };
+  });
+  $('runInfo').textContent = `${skus.length} SKUs analysed in ${ms.toFixed(1)} ms with model ${plan.model_version}`;
+  $('planNotes').hidden = !plan.warnings.length;
+  $('planNotes').innerHTML = plan.warnings.map(w => esc(w.message)).join('<br>');
   renderKpis(results);
   renderTimeline();
-  renderSkuTable();
   renderResults(results);
   renderBars(results);
+  renderWhy(results);
   renderActions(results);
+}
+
+function capacity(results) {
+  const total = results.reduce((a, r) => a + r.c.pbNeeded, 0);
+  const noCap = params.line_capacity_per_day === 0 && total > 0;
+  return { total, noCap, dReq: step(plan, 'production_days_required'), dAvail: step(plan, 'production_days_available'),
+           pct: noCap ? Infinity : step(plan, 'capacity_utilisation_pct') / 100 };
 }
 
 // ── KPIs & gauge ─────────────────────────────────────────────────
 function renderKpis(results) {
-  const shut  = nv('stopDays'), rd = nv('rampDown'), ru = nv('rampUp');
-  const pbwk  = nv('prebuildWeeks'), pdwk = nv('prodDaysWk'), cap = nv('lineCap');
-  const eff   = rd + shut + ru;
-  const total = results.reduce((a, r) => a + r.c.pbNeeded, 0);
-  const dReq  = cap > 0 ? total / cap : 0;
-  const dAvail= pbwk * pdwk;
-  const pct   = dAvail > 0 ? dReq / dAvail : 0;
+  const eff   = params.ramp_down_days + params.stop_days + params.ramp_up_days;
+  const { total, dReq, dAvail, pct, noCap } = capacity(results);
   const nRisk = results.filter(r => ['INFEASIBLE','TIGHT'].includes(r.c.status)).length;
   const nBad  = results.filter(r => r.c.status === 'INFEASIBLE').length;
 
   $('kvEffDays').textContent  = eff;
   $('kvPrebuild').textContent = fmt(Math.round(total));
-  $('kvProdDays').textContent = fmt1(dReq);
+  $('kvProdDays').textContent = noCap ? 'n/a' : fmt1(dReq);
   $('kvRisk').textContent     = nRisk;
   $('kvTotal').textContent    = skus.length;
 
@@ -674,14 +793,14 @@ function renderKpis(results) {
   const gFill = $('gFill');
   gFill.style.width = Math.min(pct * 100, 100) + '%';
   gFill.style.background = pct <= .85 ? 'var(--ok)' : pct <= 1 ? 'var(--warn)' : 'var(--risk)';
-  $('gMeta').textContent = `${fmt1(dReq)} days required · ${fmt1(dAvail)} days available · ${Math.round(pct * 100)}% utilised`;
+  $('gMeta').textContent = noCap ? 'No spare line capacity' : `${fmt1(dReq)} days required · ${fmt1(dAvail)} days available · ${Math.round(pct * 100)}% utilised`;
 }
 
 // ── Timeline ──────────────────────────────────────────────────────
 function renderTimeline() {
-  const pbwk = nv('prebuildWeeks'), rd = nv('rampDown') || .1;
-  const shut = nv('stopDays'), ru = nv('rampUp') || .1;
-  const rec  = nv('prebuildWeeks');
+  const pbwk = params.prebuild_weeks, rd = params.ramp_down_days || .1;
+  const shut = params.stop_days, ru = params.ramp_up_days || .1;
+  const rec  = pbwk;
   const pre  = pbwk * 7, recD = rec * 7;
   const tot  = pre + rd + shut + ru + recD;
 
@@ -692,61 +811,67 @@ function renderTimeline() {
   $('tl-rec').style.flex  = recD / tot;
 
   $('tl-pre').textContent  = `Pre-build · ${pbwk} wks`;
-  $('tl-rd').textContent   = nv('rampDown') > 0 ? `↓ ${nv('rampDown')}d` : '';
+  $('tl-rd').textContent   = params.ramp_down_days > 0 ? `↓ ${params.ramp_down_days}d` : '';
   $('tl-halt').textContent = `STOP · ${shut}d`;
-  $('tl-ru').textContent   = nv('rampUp') > 0 ? `↑ ${nv('rampUp')}d` : '';
+  $('tl-ru').textContent   = params.ramp_up_days > 0 ? `↑ ${params.ramp_up_days}d` : '';
   $('tl-rec').textContent  = `Recovery · ${rec} wks`;
+
+  const names = { prebuild_start:'Pre-build starts', ramp_down_start:'Ramp-down starts', stop_start:'Stop starts',
+                  restart:'Restart', full_output:'Full output' };
+  $('dates').innerHTML = Object.entries(plan.calendar).map(([k, d]) => `<span>${names[k]} <b>${d}</b></span>`).join('');
 }
 
 // ── SKU table ─────────────────────────────────────────────────────
 function renderSkuTable() {
   $('skuBadge').textContent = `${skus.length} SKU${skus.length !== 1 ? 's' : ''}`;
-  $('skuBody').innerHTML = skus.map((s, i) => `
+  const num = (s, name, attrs = '') =>
+    `<td><input type="number" value="${s[name]}" oninput="edit(this,${s.key},'${name}')" aria-label="${SKU[name].label}" ${attrs}></td>`;
+  $('skuBody').innerHTML = skus.map(s => `
     <tr>
-      <td style="font-family:var(--mono);font-size:11px;color:var(--fg3);">${i+1}</td>
-      <td><input type="text"   value="${esc(s.name)}" oninput="set(${s.id},'name',this.value)" style="min-width:155px;" placeholder="Product name"></td>
-      <td><input type="number" value="${s.demand}"    oninput="set(${s.id},'demand',+this.value)" min="0"></td>
-      <td><input type="number" value="${s.stock}"     oninput="set(${s.id},'stock',+this.value)"  min="0"></td>
-      <td><input type="number" value="${s.shelf}"     oninput="set(${s.id},'shelf',+this.value)"  min="1"></td>
-      <td><input type="number" value="${s.mult}"      oninput="set(${s.id},'mult',+this.value)"   min="0.1" step="0.1" style="max-width:58px;"></td>
-      <td><input type="number" value="${s.alt}"       oninput="set(${s.id},'alt',+this.value)"    min="0"></td>
+      <td><input type="text" value="${esc(s.id)}" oninput="edit(this,${s.key},'id')" style="min-width:86px;" aria-label="SKU code"></td>
+      <td><input type="text" value="${esc(s.name)}" oninput="edit(this,${s.key},'name')" style="min-width:165px;" aria-label="Product name"></td>
+      ${num(s,'daily_demand','min="0" step="any"')}
+      ${num(s,'current_stock','min="0" step="any"')}
+      ${num(s,'shelf_life_days','min="1"')}
+      ${num(s,'demand_multiplier','min="0.1" step="0.1" style="max-width:64px;"')}
+      ${num(s,'alt_supply','min="0" step="any"')}
       <td>
-        <select onchange="set(${s.id},'abc',this.value)">
-          <option ${s.abc==='A'?'selected':''}>A</option>
-          <option ${s.abc==='B'?'selected':''}>B</option>
-          <option ${s.abc==='C'?'selected':''}>C</option>
+        <select onchange="edit(this,${s.key},'abc_class')" aria-label="ABC class">
+          ${SKU.abc_class.choices.map(c => `<option ${s.abc_class===c?'selected':''}>${c}</option>`).join('')}
         </select>
       </td>
-      <td><button class="del-btn" onclick="delSku(${s.id})" title="Remove SKU">✕</button></td>
+      <td><button class="del-btn" onclick="delSku(${s.key})" title="Remove SKU" aria-label="Remove ${esc(s.name)}">✕</button></td>
     </tr>
   `).join('');
 }
 
+const ST = {
+  OK:         { cls:'ok',   lbl:'✓ Pre-build OK', row:'' },
+  COVERED:    { cls:'cvd',  lbl:'✓ Covered',      row:'' },
+  TIGHT:      { cls:'tight',lbl:'⚠ Tight',        row:'r-tight' },
+  INFEASIBLE: { cls:'bad',  lbl:'✕ Infeasible',   row:'r-risk' },
+};
+
 // ── Results table ─────────────────────────────────────────────────
 function renderResults(results) {
-  const ST = {
-    OK:         { cls:'ok',   lbl:'✓ Pre-build OK', row:'' },
-    COVERED:    { cls:'cvd',  lbl:'✓ Covered',      row:'' },
-    TIGHT:      { cls:'tight',lbl:'⚠ Tight',        row:'r-tight' },
-    INFEASIBLE: { cls:'bad',  lbl:'✕ Infeasible',   row:'r-risk' },
-  };
-  $('resBody').innerHTML = results.map(({s, c}) => {
+  $('resBody').innerHTML = results.map(({s, c, e}) => {
     const st = ST[c.status];
-    const mc = c.margin < 0 ? 'color:var(--risk)' : c.margin < 14 ? 'color:var(--warn)' : 'color:var(--ok)';
+    const mc = c.margin < 0 ? 'color:var(--risk)' : c.margin < params.tight_margin_days ? 'color:var(--warn)' : 'color:var(--ok)';
     const ms = c.margin >= 0 ? '+' : '';
     return `
     <tr class="${st.row}">
-      <td class="t-name">${esc(s.name)} <span style="color:var(--fg3);font-size:10px;">[${s.abc}]</span></td>
+      <td class="t-name">${esc(s.name)} <span style="color:var(--fg3);font-size:10px;">[${s.abc_class}]</span>
+        <button class="why-btn" onclick="showWhy(${s.key}, true)" aria-label="Show the working for ${esc(s.name)}">Why?</button></td>
       <td>${c.effDays}</td>
       <td>${fmt(Math.round(c.dmdCover))}</td>
       <td>${fmt(Math.round(c.sfStock))}</td>
-      <td>${fmt(s.stock)}</td>
-      <td>${fmt(s.alt)}</td>
+      <td>${fmt(s.current_stock)}</td>
+      <td>${fmt(s.alt_supply)}</td>
       <td style="font-weight:700;">${fmt(Math.round(c.pbNeeded))}</td>
       <td>${Math.round(c.shelfReq)} d</td>
-      <td>${s.shelf} d</td>
-      <td style="${mc};font-weight:700;">${ms}${Math.round(c.margin)} d</td>
-      <td><span class="pill ${st.cls}">${st.lbl}</span></td>
+      <td>${s.shelf_life_days} d</td>
+      <td style="${mc};font-weight:700;white-space:nowrap;">${ms}${Math.round(c.margin)} d</td>
+      <td><span class="pill ${st.cls}">${st.lbl}</span>${e.warnings.length ? ` <span title="${esc(e.warnings.map(w => w.message).join(' '))}">⚠️</span>` : ''}</td>
       <td style="font-family:var(--sans);font-size:11px;color:var(--fg2);max-width:195px;white-space:normal;line-height:1.45;">${c.action}</td>
     </tr>`;
   }).join('');
@@ -771,19 +896,75 @@ function renderBars(results) {
           ${inside ? `<span class="bar-lbl">${lbl}</span>` : ''}
         </div>
         ${!inside && lbl ? `<span class="bar-out">${lbl}</span>` : ''}
-        ${!lbl ? `<span class="bar-out">0 — covered</span>` : ''}
+        ${!lbl ? `<span class="bar-out">0, covered</span>` : ''}
       </div>
     </div>`;
   }).join('');
 }
 
+// ── The working ───────────────────────────────────────────────────
+function showWhy(key, scroll) {
+  whyKey = Number(key);
+  render();
+  if (!scroll) return;
+  if ($('wy-bd').classList.contains('hide')) tog('wy-bd','wy-ch');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('whyCard').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  $('whySel').focus({ preventScroll: true });
+}
+
+function waterfall(e) {
+  const net = step(e, 'prebuild_needed');
+  let run = 0;
+  const bars = e.drivers.map(d => { const from = run; run += d.units; return { ...d, lo: Math.min(from, run), hi: Math.max(from, run) }; });
+  const lo = Math.min(0, ...bars.map(b => b.lo)), span = Math.max(...bars.map(b => b.hi), 1) - lo;
+  const row = (label, a, b, cls, num, tot = '') => `
+    <span class="${tot}">${label}</span>
+    <span class="trk">${b > a ? `<i class="${cls}" style="left:${(a - lo) / span * 100}%;width:${(b - a) / span * 100}%"></i>` : ''}</span>
+    <span class="num ${tot}">${num}</span>`;
+  return `<div class="wf">${bars.map(b => row(b.label, b.lo, b.hi, b.units < 0 ? 'have' : 'need', signed(b.units))).join('')}
+    ${row('Pre-build needed', 0, net, 'net', fmt(net), 'tot')}</div>`;
+}
+
+function renderWhy(results) {
+  const order = ['INFEASIBLE','TIGHT','OK','COVERED'];
+  if (!results.some(r => r.s.key === whyKey))
+    whyKey = [...results].sort((a, b) => order.indexOf(a.c.status) - order.indexOf(b.c.status))[0].s.key;
+  const { e } = results.find(r => r.s.key === whyKey);
+  $('whySel').innerHTML = results.map(r => `<option value="${r.s.key}" ${r.s.key === whyKey ? 'selected' : ''}>${esc(r.s.name)}</option>`).join('');
+  $('whyPill').innerHTML = `<span class="pill ${ST[e.status].cls}">${ST[e.status].lbl}</span>`;
+
+  const levers = e.levers.map(l => l.text);
+  if (e.earliest_production_date) levers.push(`Earliest safe production date: ${e.earliest_production_date}.`);
+  $('whyBody').innerHTML = `
+    <p class="why-head">${esc(e.headline)}</p>
+    ${e.warnings.map(w => `<p class="flag" style="margin-bottom:14px">${esc(w.message)}</p>`).join('')}
+    <div class="why-cols">
+      <div>
+        <div class="why-sec"><h3>Where the units come from</h3>${waterfall(e)}</div>
+        <div class="why-sec"><h3>Step by step</h3>
+          ${e.steps.map(s => `<div class="step"><b>${s.label}</b><span class="val">${fmtN(s.value)} ${s.unit}</span>
+            <span class="calc">= ${esc(s.formula)}<br>= ${esc(s.substitution)}</span><span class="why">${esc(s.why)}</span></div>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="why-sec"><h3>Why this status</h3>
+          ${e.decision.map(d => `<div class="rule ${d.outcome === 'yes' ? 'yes' : d.outcome === 'no' ? '' : 'skip'}">
+            <span>${d.status}</span><code>${esc(d.substitution || d.test)}</code><span>${d.outcome}</span></div>`).join('')}
+        </div>
+        <div class="why-sec"><h3>What would change it</h3><ul>${levers.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+        <div class="why-sec"><h3>What if</h3>
+          <table class="mini"><thead><tr><th>Change</th><th class="r">Pre-build</th><th class="r">Units</th><th>Status</th></tr></thead><tbody>
+          ${e.what_if.map(w => `<tr><td>${esc(w.label)}</td><td class="r">${fmt(w.prebuild_needed)}</td><td class="r">${signed(w.change)}</td><td>${w.status}</td></tr>`).join('')}
+          </tbody></table>
+        </div>
+      </div>
+    </div>`;
+}
+
 // ── Action plan ───────────────────────────────────────────────────
 function renderActions(results) {
-  const cap   = nv('lineCap'),  pbwk = nv('prebuildWeeks'), pdwk = nv('prodDaysWk');
-  const total = results.reduce((a, r) => a + r.c.pbNeeded, 0);
-  const dReq  = cap > 0 ? total / cap : 0;
-  const dAvail= pbwk * pdwk;
-  const pct   = dAvail > 0 ? dReq / dAvail : 0;
+  const { total, dReq, dAvail, pct, noCap } = capacity(results);
 
   const inf  = results.filter(r => r.c.status === 'INFEASIBLE');
   const tght = results.filter(r => r.c.status === 'TIGHT');
@@ -804,21 +985,24 @@ function renderActions(results) {
 
   if (tght.length)
     acts.push({ cls:'warn', icon:'⚠️',
-      h4: `${tght.length} SKU${tght.length>1?'s':''}: Shelf margin tight — monitor closely`,
+      h4: `${tght.length} SKU${tght.length>1?'s':''}: Shelf margin tight, monitor closely`,
       p:  tght.map(r=>`<strong>${esc(r.s.name)}</strong>: +${Math.round(r.c.margin)}d margin`).join(' &middot; ') + '. Options: delay production start to reduce storage time; enforce strict FIFO throughout supply chain; review downstream buffer assumption with DC and retail teams.' });
 
   if (inf.length)
     acts.push({ cls:'risk', icon:'🔴',
-      h4: `${inf.length} SKU${inf.length>1?'s':''}: Infeasible — shelf life too short to pre-build`,
-      p:  inf.map(r=>esc(r.s.name)).join(', ') + '. <strong>Required actions:</strong> (1) Source from a qualified co-packer or sister plant during the planned stop. (2) Shorten pre-build window — produce closer to the stop date to reduce storage time. (3) Accept a planned stockout: agree with the commercial team, notify key accounts in advance, and plan recovery production. (4) Explore a shelf-life extension through formulation or packaging changes.' });
+      h4: `${inf.length} SKU${inf.length>1?'s':''}: Infeasible, shelf life too short to pre-build`,
+      p:  inf.map(r=>esc(r.s.name)).join(', ') + '. <strong>Required actions:</strong> (1) Source from a qualified co-packer or sister plant during the planned stop. (2) Shorten the pre-build window and produce closer to the stop date to reduce storage time. (3) Accept a planned stockout: agree with the commercial team, notify key accounts in advance, and plan recovery production. (4) Explore a shelf-life extension through formulation or packaging changes.' });
 
-  if (dReq > dAvail)
+  if (noCap)
+    acts.push({ cls:'risk', icon:'🏭', h4: 'No spare line capacity',
+      p:  `${fmt(total)} units are needed but spare capacity is set to zero. Enter the extra units a day the line can make, or source the volume elsewhere.` });
+  else if (dReq > dAvail)
     acts.push({ cls:'risk', icon:'🏭',
       h4: `Capacity gap: ${fmt1(dReq - dAvail)} production day(s) short`,
-      p:  `Required: <strong>${fmt1(dReq)} days</strong> — Available: <strong>${fmt1(dAvail)} days</strong>. Actions: extend the pre-build window; add overtime or weekend shifts; prioritise A-SKUs and source B/C-SKUs from a co-packer; reduce safety stock targets for low-risk slow movers.` });
+      p:  `Required: <strong>${fmt1(dReq)} days</strong>. Available: <strong>${fmt1(dAvail)} days</strong>. Actions: extend the pre-build window; add overtime or weekend shifts; prioritise A-SKUs and source B/C-SKUs from a co-packer; reduce safety stock targets for low-risk slow movers.` });
   else if (total > 0)
     acts.push({ cls:'ok', icon:'🏭',
-      h4: `Capacity sufficient — ${fmt1(dAvail - dReq)} production day(s) spare`,
+      h4: `Capacity sufficient, ${fmt1(dAvail - dReq)} production day(s) spare`,
       p:  `${fmt(Math.round(total))} total pre-build units require <strong>${fmt1(dReq)} days</strong> out of <strong>${fmt1(dAvail)} available</strong> (${Math.round(pct*100)}% utilised). Buffer is adequate to absorb minor schedule changes.` });
 
   if (acts.length === 0) {
@@ -832,21 +1016,76 @@ function renderActions(results) {
     </div>`).join('');
 }
 
-// ── SKU CRUD ─────────────────────────────────────────────────────
-function set(id, field, val) {
-  const s = skus.find(s => s.id === id);
-  if (s) { s[field] = val; render(); }
+// ── Editing SKUs ─────────────────────────────────────────────────
+function edit(el, key, name) {
+  const got = readInput(el, SKU[name]);
+  if (!got) return;
+  skus.find(s => s.key === key)[name] = got.value;
+  render();
 }
+function redraw() { renderSkuTable(); render(); }
 function addSku() {
-  skus.push({ id:nxtId++, name:`New Product ${skus.length+1}`, demand:100, stock:700, shelf:180, mult:1.0, alt:0, abc:'B' });
-  render();
-  const bd = $('sk-bd');
-  if (bd.classList.contains('hide')) tog('sk-bd','sk-ch');
+  const taken = new Set(skus.map(s => String(s.id)));
+  let n = skus.length + 1;
+  while (taken.has(String(n))) n++;
+  skus.push(withKey({ id:String(n), name:`New Product ${n}`, daily_demand:100, current_stock:700, shelf_life_days:180, demand_multiplier:1.0, alt_supply:0, abc_class:'B' }));
+  redraw();
 }
-function delSku(id) {
+function delSku(key) {
   if (skus.length <= 1) return;
-  skus = skus.filter(s => s.id !== id);
-  render();
+  skus = skus.filter(s => s.key !== key);
+  redraw();
+}
+
+// ── Loading templates ────────────────────────────────────────────
+function setParams(values) {
+  Object.assign(params, values);
+  for (const [id, name] of Object.entries(PARAM_INPUTS)) {
+    $(id).value = params[name] ?? '';
+    $(id).classList.remove('invalid');
+  }
+}
+async function loadFiles(files) {
+  const done = [], problems = [];
+  for (const file of files) {
+    const got = PlannedStop.readTemplate(await file.text());
+    if (got.kind === 'skus' && got.skus.length) {
+      skus = got.skus.map(withKey); whyKey = null;
+      done.push(`${got.skus.length} SKU${got.skus.length > 1 ? 's' : ''} loaded from ${file.name}.`);
+    } else if (got.kind === 'params') {
+      setParams(got.params);
+      done.push(`Parameters loaded from ${file.name}.`);
+    } else done.push(`Nothing was loaded from ${file.name}.`);
+    problems.push(...got.issues);
+  }
+  const box = $('loadNotes');
+  box.hidden = false;
+  box.className = 'notes' + (problems.length ? ' bad' : '');
+  box.innerHTML = done.map(esc).join(' ') + (problems.length ? `<ul>${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '');
+  redraw();
+}
+$('file').addEventListener('change', async e => { await loadFiles([...e.target.files]); e.target.value = ''; });
+
+// ── Exports ──────────────────────────────────────────────────────
+function save(name, type, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportCsv() {
+  const cell = v => /[",\n\r]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const keys = plan.skus[0].steps.map(s => s.key);
+  const rows = [['id','name','abc_class','status', ...keys, 'earliest_production_date','action','warnings'],
+    ...plan.skus.map(e => [e.sku_id, e.sku_name, e.abc_class, e.status, ...e.steps.map(s => s.value),
+      e.earliest_production_date || '', e.action, e.warnings.map(w => w.code).join(' ')])];
+  // The leading mark makes Excel read accents correctly.
+  save('planned_stop_results.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
+}
+function exportJson() {
+  const input = { params, skus: skus.map(({ key, ...s }) => s) };
+  save('planned_stop_working.json', 'application/json', JSON.stringify({ created_at: new Date().toISOString(), input, explanation: plan }, null, 2));
 }
 
 // ── Accordion ─────────────────────────────────────────────────────
@@ -857,16 +1096,21 @@ function tog(bdId, chId) {
 }
 
 // ── Wire param inputs ─────────────────────────────────────────────
-['stopDays','rampDown','rampUp','prebuildWeeks','prodDaysWk','lineCap','safetyDays','dsBuf','startDate']
-  .forEach(id => $(id)?.addEventListener('input', render));
-
-// ── Default date (30 days out) ────────────────────────────────────
-(function(){
-  const d = new Date();
-  d.setDate(d.getDate() + 30);
-  $('startDate').value = d.toISOString().slice(0,10);
-})();
+for (const [id, name] of Object.entries(PARAM_INPUTS))
+  $(id).addEventListener('input', () => {
+    const got = readInput($(id), PARAM[name]);
+    if (got) { params[name] = got.value; render(); }
+  });
 
 // ── Init ──────────────────────────────────────────────────────────
-render();
+(function(){
+  const d = new Date();
+  d.setDate(d.getDate() + 60);          // leaves room for the default pre-build window
+  const pad = n => String(n).padStart(2, '0');
+  setParams({ stop_start_date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` });
+})();
+$('assumptions').innerHTML = MODEL.assumptions.map(a => `<li>${esc(a)}</li>`).join('');
+redraw();
 </script>
+</body>
+</html>

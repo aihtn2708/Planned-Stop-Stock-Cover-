@@ -1,0 +1,4 @@
+id,name,daily_demand,current_stock,shelf_life_days,demand_multiplier,alt_supply,abc_class
+SKU-001,Breakfast cereal 500g,500,3500,180,1.0,0,A
+SKU-002,Chilled soup 400ml,200,1200,60,1.2,0,B
+SKU-003,Specialty sauce 250ml,50,1500,365,1.0,0,C
