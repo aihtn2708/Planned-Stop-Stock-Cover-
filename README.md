@@ -2,12 +2,12 @@
 
 Plan your pre-build strategy before a factory planned stop, quickly and accurately.
 
-A Python-powered tool with a Flask API, CLI, and a self-contained interactive HTML calculator for FMCG supply-chain planners. Given a set of planned stop parameters and per-SKU data, it computes:
+A Python tool with a Flask API, a CLI and an interactive web page for FMCG supply-chain planners. Give it the planned stop and your SKU data, and it works out:
 
 - **Pre-build quantities** for each SKU
 - **Shelf-life feasibility** (INFEASIBLE / TIGHT / OK / COVERED)
 - **Capacity utilisation** across the pre-build window
-- **Recommended actions** for each product
+- **The working behind every number**, what would change it, and what to double-check
 
 ---
 
@@ -15,41 +15,42 @@ A Python-powered tool with a Flask API, CLI, and a self-contained interactive HT
 
 ### 1. Interactive Web Calculator (no server needed)
 
-Open `static/index.html` directly in any browser, no install required:
+Open `static/index.html` in any browser. Nothing to install, and your data stays in the browser tab.
 
-```bash
-open static/index.html          # macOS
-xdg-open static/index.html      # Linux
-start static/index.html         # Windows
-```
+1. Edit the parameters, and results update as you type.
+2. Under **SKU / Product Data**, load a filled-in `skus.csv` or `parameters.csv`, or edit the table.
+3. Press **Why?** next to a product to see its full working.
+4. Export the results as CSV, or the full working as JSON.
 
-Edit parameters and SKU data live and results update instantly. Use the **"Start API Mode"** button to connect the UI to a running Flask server.
+The web page reads CSV files. For the Excel template, use the CLI or save the SKUs sheet as CSV UTF-8.
 
 ---
 
 ### 2. Python CLI
 
-Requires Python 3.10+ with no extra dependencies for the core logic.
+Requires Python 3.10 or newer. Only Excel files need an extra package (`openpyxl`, included in `requirements.txt`).
 
 ```bash
-# Run with built-in sample data
-python cli.py --sample
+# Run the ready-made template and show the working for every SKU
+python cli.py --input data/template/planned_stop_template.xlsx --explain
 
-# Run with your own SKU CSV
-python cli.py --skus data/skus_sample.csv
+# Show the working for one SKU
+python cli.py --input data/template --explain SKU-002
 
-# Save results to CSV
+# Write a full report to share with the team
+python cli.py --input data/template --report plan.md
+
+# Use your own SKU CSV and save the results
 python cli.py --skus data/skus_sample.csv --output results.csv
 
-# Override any planned stop parameter
-python cli.py --sample --stop-days 21 --prebuild-weeks 6
+# Change any parameter. Flags win over the input file.
+python cli.py --sample --stop-days 21 --stop-start-date 2027-03-01
 
-# Full JSON output (pipe to jq, etc.)
+# JSON output
 python cli.py --sample --json | jq '.sku_results[].status'
-
-# Generate a blank CSV template to fill in
-python cli.py --generate-csv my_skus.csv
 ```
+
+Rows with a problem are listed and left out of the totals. Add `--strict` to stop instead.
 
 ---
 
@@ -64,30 +65,35 @@ python app.py
 # http://localhost:5000
 ```
 
-The server serves the HTML calculator at `/` and exposes a REST endpoint at `/api/calculate`.
+The server opens the web page at `/` and runs the analysis at `/api/calculate`.
 
 ---
 
-## CSV Format
+## Input Template
 
-Your SKU file must be UTF-8 CSV with this header row:
+`data/template` holds the same example in every format the engine reads. Copy one and replace the example rows.
 
-```
-id,name,daily_demand,current_stock,shelf_life_days,demand_multiplier,alt_supply,abc_class
-```
+| File | Use it for |
+|---|---|
+| `planned_stop_template.xlsx` | Filling in by hand. Limits are checked as you type, and a Row check column shows what is missing. |
+| `skus.csv` and `parameters.csv` | Exports from an ERP or planning system |
+| `example.json` | Calling the API |
+| `input.schema.json` | Checking a payload before you send it |
 
-| Column | Type | Required | Description |
+### SKU fields
+
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | int | Yes | Unique SKU identifier |
-| `name` | str | Yes | Product name |
-| `daily_demand` | float | Yes | Average units sold per calendar day |
-| `current_stock` | float | Yes | Units currently at factory or DC |
-| `shelf_life_days` | int | Yes | Days of remaining usable shelf life |
-| `demand_multiplier` | float | No | Seasonal or promo uplift (default 1.0) |
-| `alt_supply` | float | No | Units from co-packer or sister plant (default 0) |
-| `abc_class` | str | No | A, B, or C (default B) |
+| `id` | text or int | Yes | Unique SKU code. Letters and leading zeros are kept. |
+| `name` | text | Yes | Product name |
+| `daily_demand` | number | Yes | Average units sold per calendar day |
+| `current_stock` | number | Yes | Units on hand now at the factory or DC |
+| `shelf_life_days` | int | Yes | Usable shelf life of goods made today |
+| `demand_multiplier` | number | No | Seasonal or promo uplift (default 1.0) |
+| `alt_supply` | number | No | Units from a co-packer or sister plant (default 0) |
+| `abc_class` | A, B, C | No | Default B |
 
-See `data/skus_sample.csv` for a worked example.
+Common column names such as `sku_code`, `stock_on_hand` or `Shelf life (days)` are recognised too. Extra columns are ignored and reported.
 
 ---
 
@@ -103,6 +109,8 @@ See `data/skus_sample.csv` for a worked example.
 | `line_capacity_per_day` | `--line-capacity-per-day` | 10000 | Incremental units per day above normal demand production |
 | `safety_stock_days` | `--safety-stock-days` | 7 | Days of demand cover to hold after restart |
 | `downstream_buffer_days` | `--downstream-buffer` | 14 | Transit days from factory gate to consumer (DC + retail) |
+| `tight_margin_days` | `--tight-margin-days` | 14 | A shelf-life margin below this is flagged TIGHT |
+| `stop_start_date` | `--stop-start-date` | none | First day with zero output. Adds calendar dates to the plan. |
 
 **Effective Stop Days** = `ramp_down_days` + `stop_days` + `ramp_up_days`
 
@@ -114,31 +122,78 @@ See `data/skus_sample.csv` for a worked example.
 |---|---|---|
 | 🟢 **COVERED** | Current stock is sufficient, no pre-build needed | Monitor weekly in the run-up |
 | ✅ **OK** | Pre-build is feasible and shelf life has comfortable headroom | Spread production across the window and enforce FIFO |
-| ⚠️ **TIGHT** | Shelf life is feasible but the margin is under 14 days | Delay production start and apply strict FIFO |
+| ⚠️ **TIGHT** | Shelf life is feasible but the margin is under the tight threshold | Delay production start and apply strict FIFO |
 | 🔴 **INFEASIBLE** | Shelf life is too short to pre-build from week 0 | Source from a co-packer or accept a planned stockout with sign-off |
 
 ---
 
-## Key Formulas
+## How the Engine Explains Itself
+
+The formulas are written as data in `planned_stop/model.py`. The engine evaluates those expressions and the explanation prints the same ones, so the working you read is the calculation that ran. The web page uses the same definitions through a generated file.
+
+For the chilled soup in the template, the engine reports INFEASIBLE and shows why:
 
 ```
-Effective Stop Days     = ramp_down + stop_days + ramp_up
+Pre-build needed    = max(0, gross_requirement - supply_available)
+                    = max(0, 6,480 - 1,200)
+                    = 5,280 units
 
-Demand to Cover         = daily_demand x demand_multiplier x effective_days
+Shelf-life margin   = shelf_life_days - shelf_life_required
+                    = 60 - 62
+                    = -2 days
 
-Pre-Build Needed        = max(0, demand_to_cover
-                               + safety_stock_days x adjusted_demand
-                               - current_stock
-                               - alt_supply)
-
-Shelf Life Required     = prebuild_weeks x 7
-                        + effective_stop_days
-                        + downstream_buffer_days
-
-Production Days Needed  = total_prebuild_units / line_capacity_per_day
-
-Capacity Utilisation %  = prod_days_required / prod_days_available x 100
+What would change it
+  * Start production no more than 26 days before ramp-down and shelf life holds.
+  * A shelf life of 76 days or more would move this SKU to OK.
+  * An extra 5,280 units from a co-packer or sister plant would remove the pre-build.
 ```
+
+Each explanation has these parts:
+
+| Part | Question it answers |
+|---|---|
+| `headline` | What is the result? |
+| `drivers` | Which demand and which stock make up the number? |
+| `steps` | How was each value worked out? |
+| `decision` | Which rule set the status, and which did not apply? |
+| `levers` | What would change the answer? |
+| `what_if` | What happens if one input moves? |
+| `warnings` | What should be double-checked? |
+
+### Assumptions
+
+- Normal production keeps up with normal demand until ramp-down starts.
+- Ramp-down and ramp-up days count as zero output, which is cautious.
+- Demand is flat at the adjusted daily rate.
+- Shelf life is tested on the first unit built, on day one of the window.
+- All pre-build shares one pool of spare capacity.
+- Alternative supply arrives in time and in full.
+
+### Changing a formula or a field
+
+Edit `planned_stop/model.py` (formulas, rules, wording) or `planned_stop/schema.py` (fields and limits), then rebuild the derived files:
+
+```bash
+python -m planned_stop.build
+```
+
+The tests fail if you forget this step.
+
+---
+
+## Run Records and Metrics
+
+Every analysis gets a run record: a run id, the time per stage, the count of each status and warning, the totals, and a fingerprint of the input. Two runs with the same fingerprint and model version used the same input. Records hold no SKU codes, names or volumes per SKU.
+
+```bash
+# Append one JSON line per run
+python cli.py --input data/template --run-log runs.jsonl
+
+# The same for the API server
+PLANNED_STOP_RUN_LOG=runs.jsonl python app.py
+```
+
+`GET /api/metrics` gives running totals in Prometheus text format. The counters start again when the server restarts, and each server process keeps its own.
 
 ---
 
@@ -146,17 +201,14 @@ Capacity Utilisation %  = prod_days_required / prod_days_available x 100
 
 Base URL: `http://localhost:5000`
 
-### GET /api/health
-
-```json
-{ "status": "ok" }
-```
-
----
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | `{"status": "ok"}` |
+| `GET /api/schema` | JSON Schema for the request body |
+| `GET /api/metrics` | Run counters |
+| `POST /api/calculate` | The analysis |
 
 ### POST /api/calculate
-
-Calculate pre-build requirements for a list of SKUs.
 
 **Request body:**
 
@@ -183,11 +235,12 @@ Calculate pre-build requirements for a list of SKUs.
       "alt_supply": 0,
       "abc_class": "A"
     }
-  ]
+  ],
+  "explain": true
 }
 ```
 
-**Response (200):**
+**Response (200)**, shortened. `explanation` is included only when `explain` is true:
 
 ```json
 {
@@ -214,8 +267,25 @@ Calculate pre-build requirements for a list of SKUs.
       "shelf_margin": 118.0,
       "shelf_life_ok": true,
       "status": "OK",
-      "action": "Pre-build 10,000 units spread across the 4-week pre-build window. Enforce FIFO rotation."
+      "action": "Pre-build 10,000 units spread across the 4-week pre-build window. Enforce FIFO rotation.",
+      "warnings": []
     }
+  ],
+  "capacity_ok": true,
+  "warnings": [],
+  "issues": [],
+  "run": { "run_id": "1a26d6ced741", "input_fingerprint": "21eac0c3097f9617", "duration_ms": 1.1 },
+  "explanation": { "steps": [], "assumptions": [], "skus": [] }
+}
+```
+
+**Response (400)** gives the first problem in `error` and all of them in `issues`:
+
+```json
+{
+  "error": "SKU at index 0 is invalid: daily_demand -1 is below the minimum of 0",
+  "issues": [
+    { "level": "error", "where": "SKU at index 0", "field": "daily_demand", "message": "-1 is below the minimum of 0" }
   ]
 }
 ```
@@ -226,22 +296,26 @@ Calculate pre-build requirements for a list of SKUs.
 
 ```
 Planned-Stop-Stock-Cover-/
-├── calculator.py         # Core business logic, pure Python with no external dependencies
+├── planned_stop/
+│   ├── model.py          # Formulas, status rules, levers and warnings, as data
+│   ├── schema.py         # Every input field, its limits and its description
+│   ├── engine.py         # Evaluates the model
+│   ├── explain.py        # Builds the working, as JSON, text or Markdown
+│   ├── text.py           # Number formatting and sentences
+│   ├── dataset.py        # Loads and checks Excel, CSV and JSON input
+│   ├── telemetry.py      # Run records and metrics
+│   └── build.py          # Regenerates the templates and static/model.js
+├── calculator.py         # Public imports
 ├── app.py                # Flask web server and REST API
 ├── cli.py                # Command-line interface
-├── requirements.txt      # Flask and flask-cors
-├── requirements-dev.txt  # Adds pytest and pytest-cov
-├── .gitignore
-│
 ├── static/
-│   └── index.html        # Standalone interactive HTML calculator
-│
+│   ├── index.html        # Web page
+│   ├── engine.js         # Runs the model in the browser
+│   └── model.js          # Generated, do not edit
 ├── data/
+│   ├── template/         # Ready-to-fill input templates
 │   └── skus_sample.csv   # 8-SKU sample dataset
-│
 └── tests/
-    ├── __init__.py
-    └── test_calculator.py  # 28 unit tests
 ```
 
 ---
@@ -255,10 +329,10 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 
 # With coverage report
-pytest tests/ -v --cov=calculator --cov-report=term-missing
+pytest tests/ -v --cov=planned_stop --cov-report=term-missing
 ```
 
-Expected output: **28 passed**.
+The browser tests also need Node.js and are skipped without it.
 
 ---
 
@@ -267,10 +341,11 @@ Expected output: **28 passed**.
 | Scenario | How to use |
 |---|---|
 | Quick planning check | Open `static/index.html`, adjust parameters, read KPIs |
-| Batch analysis across many SKUs | `python cli.py --skus your_data.csv --output results.csv` |
+| Batch analysis across many SKUs | `python cli.py --input your_file.xlsx --output results.csv` |
+| Explain a result to the team | `python cli.py --input your_file.xlsx --report plan.md` |
 | Integrate into an existing planning tool | POST to `/api/calculate` from your system |
 | Sensitivity testing | Change `--stop-days`, `--prebuild-weeks` and other flags on the CLI |
-| Import as a Python library | `from calculator import calculate_all, StopParams, SkuInput` |
+| Import as a Python library | `from calculator import calculate_all, explain_sku, StopParams, SkuInput` |
 
 ---
 
