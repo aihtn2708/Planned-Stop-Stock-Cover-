@@ -16,7 +16,11 @@
     if (choice) root.dataset.theme = choice;
     root.classList.toggle('dark-on', isDark());
     const button = document.getElementById('theme');
-    if (button) button.title = button.ariaLabel = isDark() ? 'Switch to light mode' : 'Switch to dark mode';
+    if (!button) return;
+    const other = isDark() ? 'Light' : 'Dark';
+    document.getElementById('themeName').textContent = other;
+    button.title = `Switch to ${other.toLowerCase()} mode`;
+    button.setAttribute('aria-label', button.title);
   }
 
   apply();
