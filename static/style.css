@@ -46,8 +46,9 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
+/* The dark tokens appear twice: for the device setting, and for the button in the top bar. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ground:
       radial-gradient(60rem 45rem at 0% 0%, #2A2320 0%, transparent 65%),
       radial-gradient(55rem 45rem at 92% 14%, #1E3A2C 0%, transparent 70%),
@@ -70,6 +71,29 @@
     --bad: #FF9DAF;    --bad-tint: rgba(224, 86, 122, .20);
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --ground:
+    radial-gradient(60rem 45rem at 0% 0%, #2A2320 0%, transparent 65%),
+    radial-gradient(55rem 45rem at 92% 14%, #1E3A2C 0%, transparent 70%),
+    radial-gradient(60rem 50rem at 70% 100%, #1B2B2D 0%, transparent 70%),
+    #131C17;
+  --glass: rgba(255, 255, 255, .055);
+  --glass-2: rgba(255, 255, 255, .06);
+  --glass-top: rgba(32, 42, 36, .88);
+  --solid: #1D2822;
+  --edge: rgba(255, 255, 255, .11);
+  --line: rgba(255, 255, 255, .12);
+  --track: rgba(255, 255, 255, .12);
+  --shade: 0 18px 44px -18px rgba(0, 0, 0, .6);
+  --ink: #EDF2ED;
+  --soft: #A9B8AE;
+  --violet: #AFA2FF;
+  --violet-tint: rgba(163, 148, 255, .16);
+  --ok: #6BD8A8;     --ok-tint: rgba(53, 168, 119, .20);
+  --tight: #F2BE6B;  --tight-tint: rgba(235, 160, 44, .18);
+  --bad: #FF9DAF;    --bad-tint: rgba(224, 86, 122, .20);
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -108,12 +132,18 @@ a { color: var(--violet); }
 .link { background: none; border: 0; color: var(--violet); font: 600 14px var(--sans); cursor: pointer; padding: 6px 4px; border-radius: 6px; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
+.btn.icon { width: 44px; padding: 0; flex: none; }
+.btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn.icon .sun, .dark-on .btn.icon .moon { display: none; }
+.dark-on .btn.icon .sun { display: block; }
+
 /* ── Bar at the top ── */
 .top {
   position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); z-index: 20; max-width: 900px; margin: 0 auto 64px;
   display: flex; align-items: center; gap: 28px; padding: 9px 10px 9px 22px; border-radius: 22px; background: var(--glass-top);
 }
 .brand { font: 400 20px var(--serif); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.top .row { flex-wrap: nowrap; gap: 8px; }
 .top nav { display: flex; gap: 24px; margin-inline: auto; }
 .top nav a { color: var(--soft); text-decoration: none; font-weight: 500; font-size: 14px; padding: 8px 0; }
 .top nav a:hover { color: var(--ink); }
@@ -268,11 +298,13 @@ footer { text-align: center; color: var(--soft); font-size: 13px; }
   .answer { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .top nav { display: none; }
-  .top .btn { margin-left: auto; }
+  .top .row { margin-left: auto; }
   .top { margin-bottom: 44px; }
 }
 @media (max-width: 640px) {
   body { padding-block: 14px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .top { gap: 10px; padding-left: 16px; }
+  .top .btn.main { padding-inline: 14px; }
   .dates, section { margin-bottom: 60px; }
   .dates ol { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .dates li { padding: 0; border: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -286,5 +318,7 @@ footer { text-align: center; color: var(--soft); font-size: 13px; }
   .rule { grid-template-columns: 88px minmax(0, 1fr); }
   .rule span:last-child { grid-column: 2; }
 }
+/* No room for both buttons. Load CSV is still there under Your products. */
+@media (max-width: 370px) { .top .btn.main { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ring .used { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
