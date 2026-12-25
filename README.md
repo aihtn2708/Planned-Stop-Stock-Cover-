@@ -24,6 +24,8 @@ Open `static/index.html` in any browser. Nothing to install, it works offline, a
 3. Press **Why?** next to a product to see its full working.
 4. Export the results as CSV, or the full working as JSON.
 
+The page follows your device's light or dark setting. The button in the top bar switches it and remembers your choice.
+
 The web page reads CSV files. For the Excel template, use the CLI or save the SKUs sheet as CSV UTF-8.
 
 ---
@@ -313,6 +315,7 @@ Planned-Stop-Stock-Cover-/
 ├── static/
 │   ├── index.html        # Web page
 │   ├── style.css         # Colors, type and layout, in light and dark
+│   ├── theme.js          # Light and dark switch
 │   ├── app.js            # Reads the inputs and draws the page
 │   ├── fonts/            # Manrope and DM Serif Display, both under the Open Font License
 │   ├── engine.js         # Runs the model in the browser
